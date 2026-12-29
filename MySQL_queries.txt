@@ -1,0 +1,93 @@
+CREATE TABLE Departments (
+   Dept_ID INT PRIMARY KEY,
+   Dept_Name VARCHAR(100) NOT NULL UNIQUE,
+   Dept_Code VARCHAR(5) NOT NULL UNIQUE
+);
+
+CREATE TABLE Roles (
+    Role_ID INT PRIMARY KEY,
+    Role_Name VARCHAR(100) NOT NULL,
+    Dept_ID INT NOT NULL,
+    CONSTRAINT foreign_key_roles_department
+        FOREIGN KEY (Dept_ID) REFERENCES Departments (Dept_ID),
+    CONSTRAINT unique_roles_departments
+        UNIQUE (Dept_ID, Role_Name)
+);
+
+CREATE TABLE Employees (
+    Emp_ID VARCHAR(20) PRIMARY KEY,
+    Emp_Name VARCHAR(100) NOT NULL,
+    Role_ID INT NOT NULL,
+    Phone VARCHAR(20) NOT NULL UNIQUE,
+    Email VARCHAR(254) NOT NULL UNIQUE,
+    Address VARCHAR(255) DEFAULT NULL,
+    Registered_At DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT foreign_key_employees_roles
+        FOREIGN KEY (Role_ID) REFERENCES Roles (Role_ID)
+);
+
+CREATE TABLE Employee_Photos (
+    Emp_ID VARCHAR(20) PRIMARY KEY,
+    Photo MEDIUMBLOB NOT NULL,
+    Mime_Type VARCHAR(30) NOT NULL,
+    Updated_At DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+
+    CONSTRAINT foreign_key_photos_employees
+        FOREIGN KEY (Emp_ID) REFERENCES Employees (Emp_ID)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+DELIMITER //
+CREATE TRIGGER employees_before_insert
+BEFORE INSERT ON Employees
+FOR EACH ROW
+BEGIN
+    IF NEW.Emp_ID IS NULL OR NEW.Emp_ID = '' THEN
+        SET NEW.Emp_ID = CONCAT('EMP', LPAD(
+            (SELECT COALESCE(MAX(CAST(SUBSTRING(Emp_ID, 4) AS UNSIGNED)), 0) + 1
+             FROM Employees WHERE Emp_ID LIKE 'EMP%'), 5, '0'));
+    END IF;
+END //
+DELIMITER ;
+
+INSERT INTO Departments (Dept_ID, Dept_Name, Dept_Code)
+VALUES
+    (1,  'Research and Development','RND'),
+    (2,  'Information Technology',  'IT'),
+    (3,  'Finance',                 'FIN'),
+    (4,  'Marketing',               'MKT'),
+    (5,  'Sales',                   'SAL'),
+    (6,  'Operations',              'OPS'),
+    (7,  'Design',                  'DES'),
+    (8,  'Human Resources',         'HR'),
+    (9,  'Administration',          'ADM'),
+    (10, 'Legal',                   'LEG');
+
+INSERT INTO Roles (Role_ID, Role_Name, Dept_ID)
+VALUES
+    (100, 'Developer',          1),
+    (101, 'Tester',             1),
+    (102, 'Accountant',         3),
+    (103, 'Executive',          4),
+    (104, 'Manager',            2),
+    (105, 'Coordinator',        8),
+    (106, 'Designer',           7),
+    (107, 'Head of Department', 9),
+    (108, 'Vice President',     1),
+    (109, 'Advisor',            10),
+    (110, 'Sales Executive',    5),
+    (111, 'Operations Manager', 6);
+
+INSERT INTO Employees (Emp_Name, Role_ID, Phone, Email, Address)
+VALUES
+    ('Bhavya Bhatt',   107, '8219119315', 'bhavya.bhatt@gmail.com',   'Bangalore'),
+    ('Anupama Bhatt',  104, '9950240228', 'anupama.bhatt@gmail.com',  'Kota'),
+    ('Anadi Bhatt',    109, '9755582959', 'anadi.bhatt@gmail.com',    'Jaipur'),
+    ('Elvish Amanna',  105, '8949485346', 'elvish.amanna@gmail.com',  'Vadodara'),
+    ('Ronit Patel',    103, '9414737390', 'ronit.patel@gmail.com',    'Ahmedabad'),
+    ('Apeksha Sarraf', 106, '8219119316', 'apeksha.sarraf@gmail.com', 'Mumbai'),
+    ('Bhavesh Shah',   108, '9950240229', 'bhavesh.shah@gmail.com',   'San Francisco'),
+    ('Charvi Sharma',  101, '9755582960', 'charvi.sharma@gmail.com',  'Udaipur'),
+    ('Vidu Bhatt',     100, '8949485347', 'vidu.bhatt@gmail.com',      NULL),
+    ('Lipi Bhatt',     102, '9414737391', 'lipi.bhatt@gmail.com',     'Udaipur');
